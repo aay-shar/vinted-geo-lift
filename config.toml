@@ -1,0 +1,31 @@
+# Settings for the whole project. The scripts read this file, so no setting is buried in code.
+
+# Launch date. The reader copies it for dbt, so after a change run the whole
+# pipeline again (bash run_all.sh). The PR Newswire release is datelined New York, 23 January 2026, and says
+# Vinted expands to the US "this week". FashionUnited reported it on 22 January.
+# Confirm the date against the press release before the real run.
+launch_date = "2026-01-23"
+
+# The metro whose extra lift we measure. Spell it exactly as in spec/series_map.csv.
+treated_metro = "New York NY"
+
+# Comparison metros to leave out of the model, for example ["Philadelphia PA"].
+exclude_metros = []
+
+# A comparison metro is left out automatically when more than this share of its
+# pre-launch weeks are 0 or "<1". Such a series is mostly rounding, not signal.
+max_low_share = 0.2
+
+# Weeks after launch to report on.
+windows = [4, 8, 12]
+
+[model]
+draws = 1000
+tune = 1000
+chains = 4
+seed = 20260123
+interval = 0.90    # width of the credible intervals we report
+
+[checks]
+holdout_weeks = 8          # pre-launch weeks held back in the holdout check
+placebo_window_weeks = 8   # weeks after launch compared in the placebo check

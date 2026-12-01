@@ -1,0 +1,17 @@
+# Python environment and caches
+.venv/
+__pycache__/
+
+# Rebuilt by the pipeline on every run
+data_interim/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+
+# Invented data and its results: never part of the project's findings
+data_fake/
+outputs/invented/
+
+# System files
+.DS_Store
