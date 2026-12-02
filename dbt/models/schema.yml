@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_trends
+    description: Trends values as numbers, one row per metro and week.
+    columns:
+      - name: metro
+        description: From the series map. Empty means a column has no row in the map.
+        data_tests:
+          - not_null
+      - name: week
+        data_tests:
+          - not_null
+      - name: value
+        data_tests:
+          - not_null
+
+  - name: trends_panel
+    description: Weekly search interest per metro, each metro on its own scale.
+
+  - name: trends_indexed
+    description: The panel with pre/post marks and an index (100 = the metro's average pre-launch week).
+    columns:
+      - name: is_post
+        data_tests:
+          - not_null

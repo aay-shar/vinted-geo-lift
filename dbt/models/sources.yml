@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: interim
+    description: Files written by src/read_trends.py.
+    config:
+      meta:
+        # DuckDB reads the CSV in place. Every column is read as text; the models cast them.
+        external_location: "read_csv('data_interim/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: trends_long
+        description: One row per file, column and week, values as text exactly as in the export.
+      - name: settings
+        description: One row with the launch date, copied from config.toml by the reader.

@@ -1,0 +1,9 @@
+# Where dbt writes its tables: a DuckDB file on this computer.
+# The path is read from the folder you run dbt in, which is the project folder.
+vinted_geo:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data_interim/vinted.duckdb
+      threads: 1

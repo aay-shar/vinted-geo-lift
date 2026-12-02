@@ -1,0 +1,14 @@
+# dbt project: turns the long Trends table into a weekly panel and an index per metro.
+name: vinted_geo
+version: "1.0.0"
+profile: vinted_geo
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+flags:
+  send_anonymous_usage_stats: false   # dbt sends no usage data from this project
+
+models:
+  vinted_geo:
+    +materialized: table
