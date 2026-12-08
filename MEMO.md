@@ -1,6 +1,6 @@
 # Extra search interest in New York around Vinted's US launch
 
-Aayush Sharma · 8 December 2026 · Code and data: https://github.com/sodiumhaze/vinted-geo-lift
+Aayush Sharma · 8 December 2026 · Code and data: https://github.com/aay-shar/vinted-geo-lift
 
 ## Question
 
