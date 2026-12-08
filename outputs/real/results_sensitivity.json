@@ -1,0 +1,77 @@
+{
+  "data_source": "real",
+  "main_run": {
+    "Early rise, no published cause": 255.7,
+    "Cross-border test": 224.8,
+    "Launch campaign, first 8 weeks": 326.9,
+    "After the launch weeks": 25.1
+  },
+  "fits": [
+    {
+      "max_r_hat": 1.003,
+      "min_ess_bulk": 2622,
+      "divergences": 0
+    },
+    {
+      "max_r_hat": 1.002,
+      "min_ess_bulk": 1324,
+      "divergences": 0
+    },
+    {
+      "max_r_hat": 1.003,
+      "min_ess_bulk": 1745,
+      "divergences": 0
+    },
+    {
+      "max_r_hat": 1.001,
+      "min_ess_bulk": 1343,
+      "divergences": 0
+    }
+  ],
+  "leave_one_out": {
+    "California": {
+      "Early rise, no published cause": 235.3,
+      "Cross-border test": 211.1,
+      "Launch campaign, first 8 weeks": 319.5,
+      "After the launch weeks": -38.6
+    },
+    "Florida": {
+      "Early rise, no published cause": 257.3,
+      "Cross-border test": 227.5,
+      "Launch campaign, first 8 weeks": 327.8,
+      "After the launch weeks": 33.8
+    },
+    "Texas": {
+      "Early rise, no published cause": 258.6,
+      "Cross-border test": 225.3,
+      "Launch campaign, first 8 weeks": 327.7,
+      "After the launch weeks": 31.3
+    }
+  },
+  "range_by_phase": {
+    "Early rise, no published cause": [
+      235.3,
+      258.6
+    ],
+    "Cross-border test": [
+      211.1,
+      227.5
+    ],
+    "Launch campaign, first 8 weeks": [
+      319.5,
+      327.8
+    ],
+    "After the launch weeks": [
+      -38.6,
+      33.8
+    ]
+  },
+  "masked_included": {
+    "Early rise, no published cause": 238.2,
+    "Cross-border test": 212.2,
+    "Launch campaign, first 8 weeks": 306.0,
+    "After the launch weeks": 40.4
+  },
+  "max_r_hat": 1.003,
+  "divergences": 0
+}

@@ -1,0 +1,18 @@
+{
+  "data_source": "real",
+  "holdout_weeks": 8,
+  "holdout_first_week": "2025-07-06",
+  "holdout_last_week": "2025-09-28",
+  "weeks_inside_interval": 7,
+  "avg_gap": {
+    "mean": 20.593553933103287,
+    "low": 3.9477598844999098,
+    "high": 37.01633944331648
+  },
+  "mean_abs_error": 25.39,
+  "diagnostics": {
+    "max_r_hat": 1.002,
+    "min_ess_bulk": 1565,
+    "divergences": 0
+  }
+}

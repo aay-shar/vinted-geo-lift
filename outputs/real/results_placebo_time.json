@@ -1,0 +1,41 @@
+{
+  "data_source": "real",
+  "window_weeks": 8,
+  "placebo_lifts": {
+    "2024-10-06": 12.1,
+    "2024-11-17": -3.55,
+    "2024-12-29": 6.22,
+    "2025-02-09": -2.86,
+    "2025-03-23": 20.28,
+    "2025-05-04": -2.78
+  },
+  "n_dates": 6,
+  "placebo_range": [
+    -3.55,
+    20.28
+  ],
+  "phases": [
+    {
+      "phase": "Early rise, no published cause",
+      "avg_weekly_lift": 255.68,
+      "n_placebos_as_large_in_size": 0
+    },
+    {
+      "phase": "Cross-border test",
+      "avg_weekly_lift": 224.77,
+      "n_placebos_as_large_in_size": 0
+    },
+    {
+      "phase": "Launch campaign, first 8 weeks",
+      "avg_weekly_lift": 326.91,
+      "n_placebos_as_large_in_size": 0
+    },
+    {
+      "phase": "After the launch weeks",
+      "avg_weekly_lift": 25.09,
+      "n_placebos_as_large_in_size": 0
+    }
+  ],
+  "max_r_hat": 1.002,
+  "divergences": 0
+}

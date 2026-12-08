@@ -1,0 +1,83 @@
+{
+  "data_source": "real",
+  "units": "index points; 100 = the treated place's average clean, unmasked week",
+  "launch_date": "2026-01-23",
+  "treated_metro": "New York NY",
+  "n_controls": 3,
+  "clean_period": {
+    "first_week": "2023-12-31",
+    "last_week": "2025-09-28",
+    "n_weeks_fitted": 87,
+    "n_weeks_masked": 5
+  },
+  "interval_width": 0.9,
+  "fit_rmse": 19.85,
+  "weights": {
+    "California": 0.785,
+    "Texas": 0.122,
+    "Florida": 0.093
+  },
+  "diagnostics": {
+    "max_r_hat": 1.001,
+    "min_ess_bulk": 1325,
+    "divergences": 0
+  },
+  "phases": [
+    {
+      "name": "Early rise, no published cause",
+      "first_week": "2025-10-05",
+      "last_week": "2025-11-09",
+      "n_weeks": 6,
+      "avg_weekly_lift": {
+        "mean": 255.6791951779612,
+        "low": 233.44785709982273,
+        "high": 278.07725425922484
+      },
+      "prob_lift_above_zero": 1.0,
+      "avg_actual_index": 404.9,
+      "avg_counterfactual_index": 149.3
+    },
+    {
+      "name": "Cross-border test",
+      "first_week": "2025-11-16",
+      "last_week": "2026-01-11",
+      "n_weeks": 9,
+      "avg_weekly_lift": {
+        "mean": 224.76958494646394,
+        "low": 196.22969247330883,
+        "high": 253.21886493455378
+      },
+      "prob_lift_above_zero": 1.0,
+      "avg_actual_index": 464.5,
+      "avg_counterfactual_index": 239.7
+    },
+    {
+      "name": "Launch campaign, first 8 weeks",
+      "first_week": "2026-01-18",
+      "last_week": "2026-03-08",
+      "n_weeks": 8,
+      "avg_weekly_lift": {
+        "mean": 326.90626108589527,
+        "low": 293.1067535348741,
+        "high": 360.0697797425859
+      },
+      "prob_lift_above_zero": 1.0,
+      "avg_actual_index": 595.2,
+      "avg_counterfactual_index": 268.2
+    },
+    {
+      "name": "After the launch weeks",
+      "first_week": "2026-03-15",
+      "last_week": "2026-05-10",
+      "n_weeks": 9,
+      "avg_weekly_lift": {
+        "mean": 25.091817584829123,
+        "low": -36.43554589864235,
+        "high": 84.33611943997315
+      },
+      "prob_lift_above_zero": 0.75275,
+      "avg_actual_index": 530.7,
+      "avg_counterfactual_index": 505.6
+    }
+  ]
+}
