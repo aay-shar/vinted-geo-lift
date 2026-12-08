@@ -1,14 +1,15 @@
 file_name,column_name,metro
-atlanta.csv,vinted,Atlanta GA
-chicago.csv,vinted,Chicago IL
-dallas.csv,vinted,Dallas TX
-denver.csv,vinted,Denver CO
-houston.csv,vinted,Houston TX
-los_angeles.csv,vinted,Los Angeles CA
-miami.csv,vinted,Miami FL
-minneapolis.csv,vinted,Minneapolis MN
-new_york.csv,vinted,New York NY
-phoenix.csv,vinted,Phoenix AZ
-san_francisco.csv,vinted,San Francisco CA
-seattle.csv,vinted,Seattle WA
-washington.csv,vinted,Washington DC
+arizona.csv,Vinted: (Arizona),Arizona
+california.csv,Vinted: (California),California
+florida.csv,Vinted: (Florida),Florida
+georgia.csv,Vinted: (Georgia),Georgia
+illinois.csv,Vinted: (Illinois),Illinois
+massachusetts.csv,Vinted: (Massachusetts),Massachusetts
+michigan.csv,Vinted: (Michigan),Michigan
+new_york.csv,vinted: (New York NY),New York NY
+north_carolina.csv,Vinted: (North Carolina),North Carolina
+ohio.csv,Vinted: (Ohio),Ohio
+pennsylvania.csv,Vinted: (Pennsylvania),Pennsylvania
+texas.csv,Vinted: (Texas),Texas
+virginia.csv,Vinted: (Virginia),Virginia
+washington.csv,Vinted: (Washington),Washington
