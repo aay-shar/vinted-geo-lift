@@ -1,23 +1,51 @@
 # Settings for the whole project. The scripts read this file, so no setting is buried in code.
+# After any change here, run the whole pipeline again (bash run_all.sh): the reader
+# copies the phases and masked weeks for dbt.
 
-# Launch date. The reader copies it for dbt, so after a change run the whole
-# pipeline again (bash run_all.sh). The PR Newswire release is datelined New York, 23 January 2026, and says
-# Vinted expands to the US "this week". FashionUnited reported it on 22 January.
-# Confirm the date against the press release before the real run.
+# Launch date: used for labels and the line on the charts only. The phases below
+# decide which weeks the model learns from. The PR Newswire release is datelined
+# New York, 23 January 2026.
 launch_date = "2026-01-23"
 
-# The metro whose extra lift we measure. Spell it exactly as in spec/series_map.csv.
+# A "metro" in this project is any place Google Trends reports: a metro or a state.
+# The treated place is the New York metro, the campaign's target. The comparison
+# places are large states, because smaller places show 0 in most weeks.
+# Spell names exactly as in spec/series_map.csv.
 treated_metro = "New York NY"
 
-# Comparison metros to leave out of the model, for example ["Philadelphia PA"].
+# Comparison places to leave out of the model, for example ["Illinois"].
 exclude_metros = []
 
-# A comparison metro is left out automatically when more than this share of its
-# pre-launch weeks are 0 or "<1". Such a series is mostly rounding, not signal.
+# A comparison place is left out automatically when more than this share of its
+# clean weeks are 0 or "<1". Such a series is mostly rounding, not signal.
 max_low_share = 0.2
 
-# Weeks after launch to report on.
-windows = [4, 8, 12]
+# Phases after the clean period. Each starts on a week start date (a Sunday, as in
+# the Trends file) and runs until the next phase starts; the last runs to the end
+# of the data. Every week before the first phase is the clean period: the model
+# learns only from those weeks.
+[[phases]]
+name = "Early rise, no published cause"
+start = "2025-10-05"
+
+[[phases]]
+name = "Cross-border test"
+start = "2025-11-16"
+
+[[phases]]
+name = "Launch campaign, first 8 weeks"
+start = "2026-01-18"
+
+[[phases]]
+name = "After the launch weeks"
+start = "2026-03-15"
+
+# Masked weeks: a week is masked when its start date falls in the range. Masked weeks
+# are never in the index base, never fitted and never scored. Charts still show them.
+[[masked]]
+start = "2025-07-13"
+end = "2025-08-16"
+reason = "nationwide spike, cause not found"
 
 [model]
 draws = 1000
@@ -27,5 +55,10 @@ seed = 20260123
 interval = 0.90    # width of the credible intervals we report
 
 [checks]
-holdout_weeks = 8          # pre-launch weeks held back in the holdout check
-placebo_window_weeks = 8   # weeks after launch compared in the placebo check
+holdout_weeks = 8              # last unmasked clean weeks held back in the holdout check
+placebo_window_weeks = 8       # weeks after each pretend launch date
+# The clean period is about 91 weeks, 5 of them masked. 40 weeks of history, 8-week
+# windows and a step of 6 give 6 or more pretend dates that do not touch the mask.
+placebo_time_min_history = 40  # unmasked clean weeks each pretend date needs before it
+placebo_time_step_weeks = 6    # one pretend launch date every this many weeks
+placebo_space_min_places = 6   # the placebo in space runs only with at least this many comparison places

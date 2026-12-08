@@ -2,14 +2,15 @@
 
 Each export has a few lines of text above the table. This script finds the
 header row itself, so it does not depend on how many lines come first. It
-prints the column names it found. You map those names to metros by hand in a
-small spec file. A file usually holds one metro, a file with several columns works too.
+prints the column names it found. You map those names to places by hand in a
+small spec file, so the code never guesses what a column means. A file usually
+holds one metro; a file with several columns works too.
 
 Usage:
   python src/read_trends.py                       # real data: data_raw/trends, spec/series_map.csv
   python src/read_trends.py --raw data_fake/trends --map data_fake/series_map.csv
 
-Output: data_interim/trends_long.csv, data_interim/settings.csv, data_interim/source.json
+Output: data_interim/trends_long.csv, phases.csv, masked.csv and source.json
 """
 
 import argparse
@@ -68,20 +69,35 @@ def main():
     files_per_metro = long.dropna(subset=["metro"]).groupby("metro")["file_name"].unique()
     repeated = files_per_metro[files_per_metro.apply(len) > 1]
     if len(repeated):
-        print("\nThese metros appear in more than one file:")
+        print("\nThese places appear in more than one file:")
         for metro, names in repeated.items():
             print(f"  {metro}: {', '.join(names)}")
-        sys.exit("Keep one download per metro: remove the extra rows from the map or the extra files.")
+        sys.exit("Keep one download per place: remove the extra rows from the map or the extra files.")
+
+    check_phases(cfg, set(long["week"]))
 
     INTERIM.mkdir(exist_ok=True)
     long.to_csv(INTERIM / "trends_long.csv", index=False)
-    # dbt reads the launch date from here, so config.toml stays the only place to edit it.
-    (INTERIM / "settings.csv").write_text(f"launch_date\n{cfg['launch_date']}\n")
+    # dbt reads the phases and masked weeks from here, so config.toml stays the only place to edit them.
+    phases = pd.DataFrame(cfg["phases"]).reset_index(names="phase_order")
+    phases[["phase_order", "name", "start"]].to_csv(INTERIM / "phases.csv", index=False)
+    pd.DataFrame(cfg.get("masked", []), columns=["start", "end", "reason"]).to_csv(INTERIM / "masked.csv", index=False)
     # Invented files carry a marker; everything downstream keeps their results apart.
     source = "invented" if (raw_dir / "INVENTED_DATA.txt").exists() else "real"
     meta = {"data_source": source, "raw_folder": args.raw, "files": [p.name for p in files]}
     (INTERIM / "source.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"\nWrote {len(long)} rows to data_interim/trends_long.csv (data source: {source})")
+
+
+def check_phases(cfg, weeks):
+    """Stop with a plain message if a phase start is not a week in the data, or phases are out of order."""
+    starts = [p["start"] for p in cfg["phases"]]
+    for p in cfg["phases"]:
+        if p["start"] not in weeks:
+            sys.exit(f"Phase '{p['name']}' starts on {p['start']}, which is not a week in the data. "
+                     "Use the date of a row in the Trends file (a week start).")
+    if starts != sorted(starts):
+        sys.exit("The phases in config.toml must be in date order.")
 
 
 def read_export(path):
@@ -102,9 +118,10 @@ def is_date(text):
 
 
 def write_draft_map(long, map_path):
-    """Write a map with a guess for each column: the text in brackets, if any."""
+    """Write a map with a guess for each column: the text between the first "(" and the last ")".
+    That also covers names with brackets inside, such as "Washington DC (Hagerstown MD)"."""
     draft = long[["file_name", "column_name"]].drop_duplicates().copy()
-    guess = draft["column_name"].str.extract(r"\(([^)]*)\)\s*$")[0]
+    guess = draft["column_name"].str.extract(r"^[^(]*\((.*)\)\s*$")[0]
     draft["metro"] = guess.fillna("")
     out = map_path.with_name(map_path.stem + "_draft.csv")
     out.parent.mkdir(parents=True, exist_ok=True)

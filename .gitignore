@@ -15,3 +15,5 @@ outputs/invented/
 
 # System files
 .DS_Store
+
+src/checks_and_analysis.py

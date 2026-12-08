@@ -10,5 +10,7 @@ sources:
     tables:
       - name: trends_long
         description: One row per file, column and week, values as text exactly as in the export.
-      - name: settings
-        description: One row with the launch date, copied from config.toml by the reader.
+      - name: phases
+        description: One row per phase (order, name, start week), copied from config.toml by the reader.
+      - name: masked
+        description: One row per masked date range (start, end, reason), copied from config.toml by the reader.

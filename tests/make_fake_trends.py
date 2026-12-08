@@ -1,17 +1,19 @@
 """Write invented Google Trends exports with a planted New York lift.
 
-One file per metro, as if each metro was downloaded on its own. Like a Trends
-download, each file is scaled so its own highest week is 100, then rounded to
-whole numbers, with "<1" for small non zero values. The files copy the layout of
-a classic export: a category line, an empty line, a header row, one row per week.
+The invented data has the shape of the real downloads: a long flat period; a
+nationwide spike in July and August 2025 that is larger in the states than in New
+York; New York rising from October 2025; a national step-up of about 2 times from
+the week of 2 Nov 2025; growth in spring 2026. One file per place, each scaled so
+its own highest week is 100, rounded like Trends, with "<1" for small values.
 Nothing here comes from Google.
 
 Usage:  python tests/make_fake_trends.py
-Output: data_fake/trends/<metro>.csv (13 files), data_fake/truth.json
+Output: data_fake/trends/<place>.csv (7 files), data_fake/truth.json
 """
 
 import json
 import math
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -22,60 +24,76 @@ OUT = ROOT / "data_fake"
 SEED = 7
 
 TREATED = "New York NY"
-CONTROLS = ["Chicago IL", "Houston TX", "Atlanta GA", "Phoenix AZ", "Los Angeles CA",
-            "Dallas-Ft. Worth TX", "Seattle-Tacoma WA", "Denver CO", "Miami-Ft. Lauderdale FL",
-            "Detroit MI", "Minneapolis-St. Paul MN"]
-# A metro with very few searches: mostly 0 and "<1", so the model must leave it out.
-SPARSE = "Small Town XX"
+CONTROLS = ["California", "Texas", "Florida"]  # states with enough searches, as in the real data
+SPARSE = ["Georgia", "Michigan", "Arizona"]     # mostly 0 and "<1": the model must leave them out
 
-# Planted lift, in index points (100 = New York's average pre-launch week).
-LIFT_BY_WEEK = [60] * 4 + [40] * 4 + [25] * 4  # weeks 1-12 after launch
-LIFT_AFTER = 15                                 # every later week
+# Planted New York lift, in index points (100 = New York's average clean week), by week start.
+PLANTED = {
+    "2025-10-05": [40, 80, 120, 150, 200, 220],                    # early rise
+    "2025-11-16": [300, 300, 320, 300, 150, 100, 120, 150, 250],   # test, with a drop in its second half
+    "2026-01-18": [500, 480, 400, 350, 350, 300, 300, 300],        # launch weeks
+    "2026-03-15": [250, 240, 230, 220, 210, 200, 190, 180, 170],   # after the launch weeks
+}
+SPIKE_STATES = [2.5, 4.0, 7.0, 3.0, 1.8]   # weeks of 13 Jul to 10 Aug 2025, states
+SPIKE_NY = [1.5, 2.0, 3.0, 1.6, 1.3]       # the same weeks, New York: a smaller reaction
 
 
 def main():
     rng = np.random.default_rng(SEED)
-    # Same range as the real download: 1 Jan 2024 to 16 May 2026. Trends weeks start on Sunday.
-    weeks = pd.date_range("2023-12-31", "2026-05-10", freq="W-SUN")
-    launch = pd.Timestamp("2026-01-23")
-    is_post = (weeks + pd.Timedelta(days=6)) >= launch
+    cfg = tomllib.load(open(ROOT / "config.toml", "rb"))
+    weeks = pd.date_range("2023-12-31", "2026-05-10", freq="W-SUN")  # Trends weeks start on Sunday
     n = len(weeks)
     t = np.arange(n)
+    at = {str(w.date()): i for i, w in enumerate(weeks)}
 
-    # National interest: flat with a little seasonality before launch, then rising
-    # to about three times the old level. The rise hits every metro, as the real
-    # national rollout did, so a simple before/after comparison would be wrong.
-    national = 1 + 0.08 * np.sin(2 * np.pi * t / 52)
-    k = np.cumsum(is_post)
-    national = national * (1 + 2.0 * (1 - np.exp(-k / 8)))
+    # Movement every place shares: mild seasonality, a step-up to 2 times from the week
+    # of 2 Nov 2025, and growth from March 2026 to about 2 times by May.
+    national = 1 + 0.05 * np.sin(2 * np.pi * t / 52)
+    step = np.ones(n)
+    step[at["2025-11-02"]] = 1.5
+    step[at["2025-11-02"] + 1:] = 2.0
+    growth = np.clip(1 + (t - at["2026-03-01"]) / 10, 1, 2)
+    shared = national * step * growth
+    spike_states, spike_ny = np.ones(n), np.ones(n)
+    spike_states[at["2025-07-13"]:at["2025-07-13"] + 5] = SPIKE_STATES
+    spike_ny[at["2025-07-13"]:at["2025-07-13"] + 5] = SPIKE_NY
 
-    index = {}
+    level, shape = {}, {}
     for m in CONTROLS:
-        own = 1 + 0.10 * np.sin(2 * np.pi * (t + rng.integers(0, 52)) / 52)
-        series = national * own * np.exp(rng.normal(0, 0.05, n))
-        index[m] = 100 * series / series[~is_post].mean()
+        shape[m] = (1 + 0.08 * np.sin(2 * np.pi * (t + rng.integers(0, 52)) / 52)) * np.exp(rng.normal(0, 0.05, n))
+        level[m] = shared * spike_states * shape[m]
 
-    # New York without the launch: a weighted mix of the comparison metros plus noise.
-    true_w = rng.dirichlet(np.ones(len(CONTROLS)) * 0.5)
-    ny_cf = sum(w * index[m] for w, m in zip(true_w, CONTROLS)) + rng.normal(0, 3, n)
-    ny_cf = 100 * ny_cf / ny_cf[~is_post].mean()
+    # New York without any lift. 70% is a weighted mix of the states; 30% is New York's own
+    # component, a slow 37-week wave that no state has. So New York is NOT an exact mix of the
+    # states, as in real data. (Before 8 Dec it was an exact mix, which flattered the model.)
+    true_w = rng.dirichlet(np.ones(len(CONTROLS)))
+    mix = sum(w * shape[m] for w, m in zip(true_w, CONTROLS))
+    own = 1 + 0.10 * np.sin(2 * np.pi * t / 37 + rng.uniform(0, 2 * np.pi))
+    ny_nolift = shared * (0.7 * mix + 0.3 * own) * np.exp(rng.normal(0, 0.03, n))
+
+    # The planted lift is in index points of New York's average clean, unmasked week.
     lift = np.zeros(n)
-    post_pos = np.flatnonzero(is_post)
-    for i, pos in enumerate(post_pos):
-        lift[pos] = LIFT_BY_WEEK[i] if i < len(LIFT_BY_WEEK) else LIFT_AFTER
-    index[TREATED] = ny_cf + lift
+    for start, values in PLANTED.items():
+        lift[at[start]:at[start] + len(values)] = values
+    masked = np.zeros(n, dtype=bool)
+    for m in cfg.get("masked", []):
+        masked |= (weeks >= m["start"]) & (weeks <= m["end"])
+    fit_weeks = (t < at[cfg["phases"][0]["start"]]) & ~masked
+    base = ny_nolift[fit_weeks].mean()
+    level[TREATED] = (ny_nolift + lift * base / 100) * spike_ny
 
-    # The sparse metro: a handful of searches a week and one local news spike, so its
+    # The sparse states: a handful of searches a week and one news spike each, so their
     # normal weeks round to 0 or "<1" once the spike week is scaled to 100.
-    counts = rng.poisson(1.5 * national).astype(float)
-    counts[post_pos[5]] = 400
-    index[SPARSE] = counts
+    for i, m in enumerate(SPARSE):
+        counts = rng.poisson(1.5 * shared * spike_states).astype(float)
+        counts[at["2026-02-01"] + 2 * i] = 400
+        level[m] = counts
 
     trends = OUT / "trends"
     trends.mkdir(parents=True, exist_ok=True)
-    for m in [TREATED] + CONTROLS + [SPARSE]:
+    for m in [TREATED] + CONTROLS + SPARSE:
         # Each download is a fresh sample, so values carry a little noise of their own.
-        values = index[m] * np.exp(rng.normal(0, 0.03, n))
+        values = level[m] * np.exp(rng.normal(0, 0.03, n))
         scaled = 100 * values / values.max()  # each file is scaled to its own highest week
         lines = ["Category: All categories", "", f"Week,vinted: ({m})"]
         lines += [f"{w:%Y-%m-%d},{to_trends_text(v)}" for w, v in zip(weeks, scaled)]
@@ -84,15 +102,19 @@ def main():
     # The marker file tells the pipeline that this folder holds invented data.
     (trends / "INVENTED_DATA.txt").write_text("These files are invented. Do not report them.\n")
 
-    windows = {str(w): float(np.mean(lift[post_pos[:w]])) for w in (4, 8, 12)}
+    # The truth per phase, for the phases in config.toml: the average planted lift.
+    starts = [at[p["start"]] for p in cfg["phases"]] + [n]
+    by_phase = {p["name"]: float(lift[a:b].mean()) for p, a, b in zip(cfg["phases"], starts, starts[1:])}
     truth = {
-        "note": "INVENTED DATA. Planted lift in index points (100 = New York's average pre-launch week).",
-        "avg_lift_by_window": windows,
-        "true_weights": {m: round(float(w), 3) for m, w in zip(CONTROLS, true_w)},
+        "note": "INVENTED DATA. Planted lift in index points (100 = New York's average clean week).",
+        "avg_lift_by_phase": by_phase,
+        "true_weights_of_the_70_percent_mix": {m: round(float(w), 3) for m, w in zip(CONTROLS, true_w)},
     }
     (OUT / "truth.json").write_text(json.dumps(truth, indent=2) + "\n")
-    print(f"Wrote {len(CONTROLS) + 2} invented files with {n} weeks each to {trends.relative_to(ROOT)}/")
-    print("Planted average lift by window (index points):", windows)
+    print(f"Wrote {len(CONTROLS) + len(SPARSE) + 1} invented files with {n} weeks each to {trends.relative_to(ROOT)}/")
+    print("Planted average lift by phase (index points):")
+    for name, value in by_phase.items():
+        print(f"  {name}: {value:.1f}")
 
 
 def to_trends_text(v):

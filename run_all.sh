@@ -14,7 +14,9 @@ python src/plot_raw.py
 dbt build --project-dir dbt --profiles-dir dbt
 python src/fit_model.py
 python src/check_holdout.py
-python src/check_placebo.py
+python src/check_placebo_time.py
+python src/check_sensitivity.py
+python src/check_placebo.py      # skips itself when there are too few comparison places
 if [ "${1:-real}" = "invented" ]; then
   python tests/check_known_truth.py
 fi

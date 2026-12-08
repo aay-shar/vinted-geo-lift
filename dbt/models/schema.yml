@@ -19,8 +19,12 @@ models:
     description: Weekly search interest per metro, each metro on its own scale.
 
   - name: trends_indexed
-    description: The panel with pre/post marks and an index (100 = the metro's average pre-launch week).
+    description: The panel with phase, mask flag and an index (100 = the place's average clean, unmasked week).
     columns:
-      - name: is_post
+      - name: is_clean
+        description: True for weeks before the first phase.
+        data_tests:
+          - not_null
+      - name: is_masked
         data_tests:
           - not_null

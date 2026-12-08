@@ -33,45 +33,56 @@ def output_dir():
     return out, source
 
 
-def load_panel(cfg, holdout_weeks=0):
-    """Weekly index from dbt (trends_indexed): one column per metro, 100 = its own average
-    pre-launch week. Also returns which weeks are post-launch."""
+def load_panel(cfg):
+    """Weekly index from dbt (trends_indexed): one column per place, 100 = its own average
+    clean, unmasked week. Also returns a table with one row per week: phase (empty in
+    the clean period), is_clean, is_masked and is_fit (clean and not masked: the weeks
+    the model learns from)."""
     con = duckdb.connect(str(ROOT / "data_interim/vinted.duckdb"), read_only=True)
     long = con.sql("""
-        select week, metro, interest_index, is_low, is_post
+        select week, metro, interest_index, is_low, phase_order, phase, is_clean, is_masked
         from trends_indexed order by week, metro
     """).df()
     con.close()
     wide = long.pivot(index="week", columns="metro", values="interest_index")
     wide.index = pd.to_datetime(wide.index)
     low = long.pivot(index="week", columns="metro", values="is_low")
-    is_post = long.groupby("week")["is_post"].first().to_numpy()
+    weeks = long.groupby("week")[["phase_order", "phase", "is_clean", "is_masked"]].first()
+    weeks.index = pd.to_datetime(weeks.index)
+    weeks["is_fit"] = weeks["is_clean"] & ~weeks["is_masked"]
 
     treated = cfg["treated_metro"]
     if treated not in wide.columns:
         raise SystemExit(f"treated_metro '{treated}' is not in the panel. Metros found: {', '.join(wide.columns)}")
-    low_share = low[~is_post].mean()
+    low_share = low[weeks["is_fit"].to_numpy()].mean()
     if low_share[treated] > cfg["max_low_share"]:
-        raise SystemExit(f"{treated} is 0 or <1 in {low_share[treated]:.0%} of pre-launch weeks. "
+        raise SystemExit(f"{treated} is 0 or <1 in {low_share[treated]:.0%} of clean weeks. "
                          "See the go / no-go step for the fallbacks.")
     sparse = [m for m in low_share.index if m != treated and low_share[m] > cfg["max_low_share"]]
     if sparse:
-        print(f"Left out (mostly 0 or <1 before launch): {', '.join(sparse)}")
+        print(f"Left out (mostly 0 or <1 in the clean weeks): {', '.join(sparse)}")
     wide = wide.drop(columns=sparse + [m for m in cfg["exclude_metros"] if m in wide.columns])
+    return wide, weeks
 
-    # dbt's index uses every pre-launch week as its base. The holdout check must not let
-    # the held-back weeks into that base, so we rebase on the training weeks only. The
-    # index is the value times a constant, so dividing it by its own training average
-    # gives exactly 100 x value / training average. With holdout_weeks = 0 this changes nothing.
-    base = ~is_post
-    if holdout_weeks:
-        base[np.flatnonzero(base)[-holdout_weeks:]] = False
-    return 100 * wide / wide[base].mean(), is_post
+
+def rebase(panel, base_rows):
+    """Re-index so that 100 = each place's average over base_rows (a True/False per week).
+
+    dbt's index uses every clean, unmasked week as its base. The checks must not let
+    weeks they hold back into that base, so they rebase on their own training weeks.
+    The index is the value times a constant, so dividing it by its own average over
+    base_rows gives exactly 100 x value / that average."""
+    return 100 * panel / panel[np.asarray(base_rows)].mean()
+
+
+def phase_names(weeks):
+    """Phase names in date order."""
+    return weeks.dropna(subset=["phase"]).sort_values("phase_order")["phase"].unique().tolist()
 
 
 def fit_synthetic_control(y_pre, X_pre, control_names, cfg, progressbar=True):
     """Bayesian synthetic control: y_pre ~ Normal(mix, sigma percent of mix), mix = X_pre @ w.
-    Fitted on pre-launch weeks only.
+    Fitted on the training weeks only (normally the clean, unmasked weeks).
 
     w are the weights of the comparison metros. A Dirichlet prior keeps every weight
     between 0 and 1 and makes them sum to 1, so the stand-in is a true weighted
